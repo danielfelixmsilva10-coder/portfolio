@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Daniel Félix — Jovem Aprendiz T.I. & Automação</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #12161B;
+    --bg-panel: #1B2129;
+    --bg-panel-2: #212934;
+    --ink: #ECEFF3;
+    --ink-soft: #93A1AF;
+    --copper: #FF8A4C;
+    --cyan: #49D6C5;
+    --line: #2A323C;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Inter', sans-serif;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  .mono{font-family:'JetBrains Mono', monospace;}
+  a{color:inherit;}
+  .wrap{max-width: 960px; margin:0 auto; padding: 0 28px;}
+
+  /* background circuit texture */
+  body::before{
+    content:"";
+    position: fixed; inset:0; z-index:-1; pointer-events:none;
+    background-image:
+      linear-gradient(var(--line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 64px 64px;
+    opacity: 0.12;
+  }
+
+  /* ===== trace rail (signature element) ===== */
+  .trace-rail{
+    position: fixed; left: 0; top:0; bottom:0; width: 5px; z-index: 100;
+    background: var(--bg-panel);
+  }
+  .trace-fill{
+    width:100%; height:0%; background: linear-gradient(180deg, var(--cyan), var(--copper));
+    box-shadow: 0 0 12px var(--cyan);
+    transition: height 0.08s linear;
+  }
+  .trace-nodes{position:fixed; left:0; top:0; bottom:0; width:5px; z-index:101; pointer-events:none;}
+  .trace-node{
+    position:absolute; left:-4px; width:13px; height:13px; border-radius:50%;
+    background: var(--bg-panel-2); border: 2px solid var(--line);
+    transition: all 0.25s ease;
+  }
+  .trace-node.active{background: var(--cyan); border-color: var(--cyan); box-shadow: 0 0 10px var(--cyan);}
+  @media(max-width:720px){.trace-rail, .trace-nodes{display:none;}}
+
+  /* ===== nav ===== */
+  .topnav{
+    position: sticky; top:0; z-index:50;
+    background: rgba(18,22,27,0.85); backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+  }
+  .topnav .wrap{display:flex; align-items:center; justify-content:space-between; padding: 16px 28px 16px 40px;}
+  .logo{font-family:'JetBrains Mono', monospace; font-weight:700; font-size:1rem; text-decoration:none; letter-spacing:-0.02em;}
+  .logo .blink{color:var(--cyan);}
+  .navlinks{display:flex; gap:28px; list-style:none;}
+  .navlinks a{
+    font-family:'JetBrains Mono', monospace; font-size:0.8rem; text-decoration:none; color: var(--ink-soft);
+    letter-spacing:0.03em; transition: color 0.2s ease;
+  }
+  .navlinks a:hover, .navlinks a.active{color: var(--cyan);}
+  .nav-toggle{display:none; background:none; border:1px solid var(--line); color:var(--ink); width:38px; height:34px; border-radius:6px; font-size:1rem;}
+  @media(max-width:720px){
+    .navlinks{
+      position:fixed; top:60px; right:0; height:calc(100vh - 60px); width:min(240px,70vw);
+      background: var(--bg-panel); flex-direction:column; padding: 26px 22px; gap:20px;
+      transform: translateX(100%); transition: transform 0.25s ease; border-left:1px solid var(--line);
+    }
+    .navlinks.open{transform:translateX(0);}
+    .nav-toggle{display:block;}
+  }
+
+  /* ===== hero ===== */
+  .hero{padding: 90px 40px 70px;}
+  .status-line{
+    display:inline-flex; align-items:center; gap:8px;
+    font-family:'JetBrains Mono', monospace; font-size:0.78rem; letter-spacing:0.05em;
+    color: var(--cyan); border:1px solid rgba(73,214,197,0.35); background: rgba(73,214,197,0.06);
+    padding: 6px 12px; border-radius: 20px; margin-bottom: 26px;
+  }
+  .status-dot{width:7px; height:7px; border-radius:50%; background: var(--cyan); animation: pulse 1.8s infinite;}
+  @keyframes pulse{0%,100%{opacity:1; box-shadow:0 0 0 0 rgba(73,214,197,0.5);} 50%{opacity:0.6; box-shadow:0 0 0 6px rgba(73,214,197,0);}}
+  .hero h1{
+    font-family:'JetBrains Mono', monospace; font-weight:700; letter-spacing:-0.02em;
+    font-size: clamp(2.4rem, 6vw, 4.2rem); line-height:1.02; margin-bottom:14px;
+  }
+  .hero .role{
+    font-size: clamp(1.05rem, 2vw, 1.3rem); color: var(--ink-soft); margin-bottom: 22px;
+    font-weight:500;
+  }
+  .hero .role strong{color: var(--copper); font-weight:600;}
+  .hero p.lede{max-width:56ch; color:var(--ink-soft); font-size:1.05rem; margin-bottom:34px;}
+  .hero-cta{display:flex; gap:14px; flex-wrap:wrap;}
+  .btn{
+    display:inline-flex; align-items:center; gap:8px; padding: 13px 24px; border-radius: 8px;
+    font-weight:600; font-size:0.92rem; text-decoration:none; border:1.5px solid transparent;
+    cursor:pointer; transition: transform 0.15s ease, background 0.15s ease;
+    font-family:'Inter', sans-serif;
+  }
+  .btn:hover{transform: translateY(-2px);}
+  .btn-primary{background: var(--copper); color:#1A0E06;}
+  .btn-primary:hover{background:#ff9d6b;}
+  .btn-ghost{border-color: var(--line); color: var(--ink);}
+  .btn-ghost:hover{border-color: var(--cyan); color: var(--cyan);}
+
+  /* ===== sections ===== */
+  section{padding: 64px 40px; border-top:1px solid var(--line);}
+  .eyebrow{
+    font-family:'JetBrains Mono', monospace; font-size:0.76rem; letter-spacing:0.1em;
+    text-transform:uppercase; color: var(--copper); margin-bottom:14px; display:block;
+  }
+  h2{font-family:'JetBrains Mono', monospace; font-size: clamp(1.5rem, 3vw, 2rem); font-weight:600; margin-bottom:18px; letter-spacing:-0.01em;}
+  .section-intro{color:var(--ink-soft); max-width:60ch; margin-bottom:34px;}
+
+  /* sobre */
+  #sobre p{max-width: 62ch; font-size:1.05rem; color: var(--ink-soft);}
+  #sobre p strong{color:var(--ink); font-weight:600;}
+
+  /* qualificações — chips */
+  .chip-cloud{display:flex; flex-wrap:wrap; gap:10px;}
+  .qchip{
+    font-family:'JetBrains Mono', monospace; font-size:0.85rem; padding: 9px 16px;
+    border:1px solid var(--line); border-radius: 6px; color: var(--ink-soft);
+    background: var(--bg-panel); transition: all 0.2s ease; cursor:default;
+  }
+  .qchip:hover{border-color: var(--cyan); color: var(--cyan); transform: translateY(-2px);}
+
+  /* formação — timeline */
+  .tl{position:relative; padding-left: 26px; border-left: 2px solid var(--line);}
+  .tl-item{position:relative; padding-bottom: 30px;}
+  .tl-item:last-child{padding-bottom:0;}
+  .tl-item::before{
+    content:""; position:absolute; left:-33px; top:4px; width:12px; height:12px;
+    border-radius:2px; background: var(--bg); border:2px solid var(--copper); transform: rotate(45deg);
+  }
+  .tl-item .tl-date{font-family:'JetBrains Mono', monospace; font-size:0.78rem; color: var(--copper); margin-bottom:4px; display:block;}
+  .tl-item h3{font-size:1.02rem; font-weight:600; margin-bottom:3px;}
+  .tl-item p{color:var(--ink-soft); font-size:0.92rem;}
+
+  /* experiências — cards */
+  .xp-grid{display:grid; gap:20px;}
+  .xp-card{
+    background: var(--bg-panel); border:1px solid var(--line); border-radius:12px;
+    padding: 26px 28px; transition: border-color 0.2s ease;
+  }
+  .xp-card:hover{border-color: var(--cyan);}
+  .xp-head{display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:8px; margin-bottom:10px;}
+  .xp-card h3{font-size:1.08rem; font-weight:600;}
+  .xp-card .xp-role{color: var(--copper); font-family:'JetBrains Mono', monospace; font-size:0.82rem;}
+  .xp-card .xp-date{font-family:'JetBrains Mono', monospace; font-size:0.78rem; color: var(--ink-soft);}
+  .xp-card p{color: var(--ink-soft); font-size:0.94rem;}
+
+  /* contato */
+  .contact-grid{display:grid; grid-template-columns: 1fr 1fr; gap:16px;}
+  @media(max-width:640px){.contact-grid{grid-template-columns:1fr;}}
+  .contact-card{
+    background: var(--bg-panel); border:1px solid var(--line); border-radius:12px;
+    padding: 22px 24px; display:flex; align-items:center; justify-content:space-between; gap:14px;
+    text-decoration:none;
+  }
+  .contact-card:hover{border-color:var(--copper);}
+  .contact-card .label{font-family:'JetBrains Mono', monospace; font-size:0.72rem; color:var(--ink-soft); text-transform:uppercase; letter-spacing:0.06em; display:block; margin-bottom:4px;}
+  .contact-card .value{font-weight:600; font-size:0.98rem;}
+  .copy-btn{
+    background:none; border:1px solid var(--line); color:var(--ink-soft); border-radius:6px;
+    padding:6px 10px; font-size:0.75rem; cursor:pointer; font-family:'JetBrains Mono', monospace;
+    white-space:nowrap;
+  }
+  .copy-btn:hover{border-color:var(--cyan); color:var(--cyan);}
+  .toast{
+    position:fixed; bottom:26px; left:50%; transform: translateX(-50%) translateY(20px);
+    background: var(--cyan); color:#0A1A18; font-family:'JetBrains Mono', monospace; font-size:0.82rem;
+    font-weight:600; padding: 11px 20px; border-radius: 8px; opacity:0; pointer-events:none;
+    transition: all 0.25s ease; z-index:200;
+  }
+  .toast.show{opacity:1; transform: translateX(-50%) translateY(0);}
+
+  footer{padding: 34px 40px 50px; text-align:center;}
+  footer p{color: var(--ink-soft); font-size:0.85rem; font-family:'JetBrains Mono', monospace;}
+  footer a{color: var(--cyan); text-decoration:none;}
+
+  /* scroll reveal */
+  .reveal{opacity:0; transform: translateY(18px); transition: opacity 0.6s ease, transform 0.6s ease;}
+  .reveal.in{opacity:1; transform: translateY(0);}
+
+  /* ===== hero glow ===== */
+  .hero{position:relative; overflow:hidden;}
+  .hero::before{
+    content:"";
+    position:absolute; top:-180px; right:-120px; width:520px; height:520px;
+    background: radial-gradient(circle, rgba(73,214,197,0.16), transparent 70%);
+    pointer-events:none; z-index:-1;
+  }
+  .hero::after{
+    content:"";
+    position:absolute; bottom:-220px; left:-160px; width:480px; height:480px;
+    background: radial-gradient(circle, rgba(255,138,76,0.12), transparent 70%);
+    pointer-events:none; z-index:-1;
+  }
+
+  /* ===== eyebrow as code comment ===== */
+  .eyebrow::before{content:"// "; color: var(--ink-soft); font-weight:400;}
+
+  /* ===== corner brackets on cards (PCB test-point motif) ===== */
+  .card, .xp-card{position:relative;}
+  .card::before, .card::after, .xp-card::before, .xp-card::after{
+    content:""; position:absolute; width:14px; height:14px; opacity:0; transition: opacity 0.2s ease;
+    pointer-events:none;
+  }
+  .card::before, .xp-card::before{
+    top:-1px; left:-1px; border-top:2px solid var(--cyan); border-left:2px solid var(--cyan);
+  }
+  .card::after, .xp-card::after{
+    bottom:-1px; right:-1px; border-bottom:2px solid var(--copper); border-right:2px solid var(--copper);
+  }
+  .card:hover::before, .card:hover::after,
+  .xp-card:hover::before, .xp-card:hover::after{opacity:1;}
+
+  /* ===== glow on primary interactions ===== */
+  .btn-primary{box-shadow: 0 4px 20px -6px rgba(255,138,76,0.5);}
+  .btn-primary:hover{box-shadow: 0 8px 26px -6px rgba(255,138,76,0.65);}
+  .qchip:hover{box-shadow: 0 0 0 1px var(--cyan), 0 6px 16px -6px rgba(73,214,197,0.4);}
+  .xp-card:hover, .card:hover{box-shadow: 0 14px 34px -18px rgba(73,214,197,0.35);}
+
+  /* ===== featured project card ===== */
+  .xp-card.featured{
+    border-color: rgba(255,138,76,0.4);
+    background: linear-gradient(165deg, var(--bg-panel) 0%, var(--bg-panel-2) 100%);
+  }
+  .xp-card.featured:hover{border-color: var(--copper);}
+  .event-banner{
+    font-family:'JetBrains Mono', monospace; font-size:0.8rem; color: var(--copper);
+    background: rgba(255,138,76,0.08); border:1px solid rgba(255,138,76,0.3);
+    border-radius:8px; padding:10px 14px; margin-bottom:16px; line-height:1.5;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto;}
+    .reveal{opacity:1; transform:none; transition:none;}
+    .status-dot{animation:none;}
+  }
+
+  ::selection{background: var(--copper); color:#1A0E06;}
+  :focus-visible{outline: 2px solid var(--cyan); outline-offset:3px;}
+</style>
+</head>
+<body>
+
+<div class="trace-rail"><div class="trace-fill" data-trace-fill></div></div>
+<div class="trace-nodes" data-trace-nodes></div>
+
+<nav class="topnav">
+  <div class="wrap">
+    <a href="#top" class="logo">daniel<span class="blink">_</span>felix</a>
+    <button class="nav-toggle" data-nav-toggle aria-label="Abrir menu">☰</button>
+    <ul class="navlinks" data-navlinks>
+      <li><a href="#sobre" data-nav-link>sobre</a></li>
+      <li><a href="#qualificacoes" data-nav-link>skills</a></li>
+      <li><a href="#formacao" data-nav-link>formação</a></li>
+      <li><a href="#projetos" data-nav-link>projetos</a></li>
+      <li><a href="#experiencia" data-nav-link>experiência</a></li>
+      <li><a href="#contato" data-nav-link>contato</a></li>
+    </ul>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <div class="status-line"><span class="status-dot"></span>disponível para oportunidades</div>
+    <h1>Daniel Félix</h1>
+    <p class="role">Software Engineer em formação · <strong>Backend &amp; Automação Industrial</strong> — Camaçari, BA</p>
+    <p class="lede">Apaixonado por tecnologia, inovação e desenvolvimento de software. Transito entre redes, automação industrial e código: gosto de entender como um sistema funciona por dentro — do CLP que comanda uma máquina ao backend que organiza os dados — e resolver o que está travando.</p>
+    <div class="hero-cta">
+      <a href="#contato" class="btn btn-primary">Falar comigo</a>
+      <a href="#experiencia" class="btn btn-ghost">Ver experiência →</a>
+    </div>
+  </div>
+</header>
+
+<section id="sobre">
+  <div class="wrap reveal">
+    <span class="eyebrow">01 · Sobre</span>
+    <h2>De onde eu venho, pra onde eu vou</h2>
+    <p>Tenho 18 anos e sou <strong>apaixonado por tecnologia, inovação e desenvolvimento de software</strong>. Atualmente atuo na área de T.I. na Fortlev, com suporte técnico, monitoramento de redes e apoio à infraestrutura.</p>
+    <p style="margin-top:16px;">Sou estudante de Engenharia de Software na Anhanguera e técnico em Eletrotécnica pelo CETEP-RM. Tenho conhecimentos em <strong>Python, JavaScript, Node.js, SQL, HTML, CSS, Git, GitHub e SAP</strong>, além de automação industrial, CLP, microcontroladores e comandos elétricos.</p>
+    <p style="margin-top:16px;">Busco evoluir constantemente nas áreas de backend, desenvolvimento web, redes e automação industrial — sempre aplicando boas práticas, aprendizado contínuo e trabalho em equipe para criar soluções que geram impacto.</p>
+  </div>
+</section>
+
+<section id="qualificacoes">
+  <div class="wrap reveal">
+    <span class="eyebrow">02 · Qualificações</span>
+    <h2>O que eu sei mexer</h2>
+    <p class="section-intro">Uma mistura de infraestrutura, automação e criação — no fim, tudo é resolver um problema com as ferramentas certas.</p>
+    <div class="chip-cloud">
+      <span class="qchip">Python</span>
+      <span class="qchip">JavaScript</span>
+      <span class="qchip">Node.js</span>
+      <span class="qchip">SQL</span>
+      <span class="qchip">HTML / CSS</span>
+      <span class="qchip">Git &amp; GitHub</span>
+      <span class="qchip">SAP</span>
+      <span class="qchip">Redes</span>
+      <span class="qchip">Automação Industrial</span>
+      <span class="qchip">CLP</span>
+      <span class="qchip">Microcontroladores</span>
+      <span class="qchip">Comandos Elétricos</span>
+      <span class="qchip">Suporte Técnico</span>
+      <span class="qchip">Atendimento ao Cliente</span>
+      <span class="qchip">Design Gráfico</span>
+    </div>
+  </div>
+</section>
+
+<section id="formacao">
+  <div class="wrap reveal">
+    <span class="eyebrow">03 · Formação</span>
+    <h2>Trilha de formação</h2>
+    <p class="section-intro">Em ordem cronológica — cada etapa puxando a próxima.</p>
+    <div class="tl">
+      <div class="tl-item">
+        <span class="tl-date">2022</span>
+        <h3>Curso de Informática</h3>
+        <p>Prepara Cursos</p>
+      </div>
+      <div class="tl-item">
+        <span class="tl-date">2024</span>
+        <h3>Designer Gráfico</h3>
+        <p>Prepara Cursos</p>
+      </div>
+      <div class="tl-item">
+        <span class="tl-date">Fev 2023 – Dez 2025</span>
+        <h3>Ensino Médio Profissionalizante · Técnico em Eletrotécnica</h3>
+        <p>CETEP-RM — formação em instalações elétricas, comandos elétricos, manutenção e sistemas de energia.</p>
+      </div>
+      <div class="tl-item">
+        <span class="tl-date">Atual</span>
+        <h3>Técnico em Automação</h3>
+        <p>SENAI</p>
+      </div>
+      <div class="tl-item">
+        <span class="tl-date">Fev 2026 – Dez 2029</span>
+        <h3>Bacharelado em Engenharia de Software</h3>
+        <p>Anhanguera — programação, banco de dados, redes, segurança da informação, desenvolvimento web e metodologias ágeis.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="projetos">
+  <div class="wrap reveal">
+    <span class="eyebrow">04 · Projetos</span>
+    <h2>O que já construí</h2>
+    <p class="section-intro">Um protótipo real, do briefing ao deploy.</p>
+    <div class="xp-grid">
+      <div class="xp-card featured">
+        <div class="xp-head">
+          <div>
+            <h3>Sistema de Monitoramento de Motores Elétricos com IoT</h3>
+            <span class="xp-role">TCC em equipe · Técnico em Eletrotécnica — CETEP-RM</span>
+          </div>
+        </div>
+        <div class="event-banner">🏆 Apresentado na FECITESC, na Cidade do Saber, para o prefeito de Camaçari e o secretário de Ciência, Tecnologia e Inovação da Bahia (SECTI) — 2025</div>
+        <p>Protótipo de manutenção preditiva para motores elétricos: um ESP32 lê sensores de temperatura (NTC), vibração (KY-002) e corrente (ACS712/ACS758) e transmite os dados em tempo real para o app Blynk, permitindo identificar sinais de risco — sobrecarga, superaquecimento, vibração anormal — antes que virem falha.</p>
+        <p style="margin-top:10px; color:var(--ink-soft); font-size:0.88rem;">Em equipe com Dharlam Fagundes Macedo, Jaquison Macedo Anunciação Filho, Lucas Da Silva Nogueira, Pedro Henryque Varjão Dos Santos Silva e Vitória Trindade Menezes · Orientação: João Paulo Pereira dos Santos</p>
+        <div class="chip-cloud" style="margin-top:14px;">
+          <span class="qchip">ESP32</span>
+          <span class="qchip">IoT</span>
+          <span class="qchip">Sensores</span>
+          <span class="qchip">Arduino / C++</span>
+          <span class="qchip">Manutenção Preditiva</span>
+        </div>
+      </div>
+      <div class="xp-card">
+        <div class="xp-head">
+          <div>
+            <h3>Raízes</h3>
+            <span class="xp-role">Protótipo de site · HTML, CSS &amp; JS puro</span>
+          </div>
+        </div>
+        <p>Rede de apoio para mulheres em situação de violência doméstica, criada para uma campanha de Agosto Lilás. Site com várias páginas, login com opção anônima, formulário de triagem, agendamento de conversas, busca de recursos por localização e conteúdo educativo sobre a Lei Maria da Penha — tudo sem frameworks, só HTML, CSS e JavaScript.</p>
+        <div class="chip-cloud" style="margin-top:14px;">
+          <span class="qchip">HTML</span>
+          <span class="qchip">CSS</span>
+          <span class="qchip">JavaScript</span>
+          <span class="qchip">UX/UI</span>
+        </div>
+        <div class="hero-cta" style="margin-top:18px;">
+          <a href="https://danielfelixmsilva10-coder.github.io/Raizes/" target="_blank" rel="noopener" class="btn btn-primary">Ver ao vivo ↗</a>
+          <a href="https://github.com/danielfelixmsilva10-coder/Raizes" target="_blank" rel="noopener" class="btn btn-ghost">Ver código ↗</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="experiencia">
+  <div class="wrap reveal">
+    <span class="eyebrow">05 · Experiência</span>
+    <h2>Onde já coloquei a mão</h2>
+    <div class="xp-grid">
+      <div class="xp-card">
+        <div class="xp-head">
+          <div>
+            <h3>Fortlev</h3>
+            <span class="xp-role">Trainee de TI · Aprendiz</span>
+          </div>
+          <span class="xp-date">Mai 2026 – atual</span>
+        </div>
+        <p>Atuo como jovem aprendiz no setor de TI: atendimento e processamento de chamados no Service Desk (SAP Solman), avaliação de desempenho e estado de conservação dos equipamentos, instalação de software e manutenção de hardware.</p>
+      </div>
+      <div class="xp-card">
+        <div class="xp-head">
+          <div>
+            <h3>Gestor Administrativo</h3>
+            <span class="xp-role">Auxiliar Administrativo · Meio período</span>
+          </div>
+          <span class="xp-date">Abr 2024 – Dez 2025</span>
+        </div>
+        <p>Dei suporte às rotinas administrativas, organizei documentos e atendi ao público, ajudando nos processos internos da empresa. Foi ali que desenvolvi comunicação, controle de informações e conciliação bancária — habilidades que uso até hoje.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="contato">
+  <div class="wrap reveal">
+    <span class="eyebrow">06 · Contato</span>
+    <h2>Bora conversar</h2>
+    <p class="section-intro">Respondo rápido — seja pra uma vaga, um projeto ou só pra trocar uma ideia sobre automação.</p>
+    <div class="contact-grid">
+      <a class="contact-card" href="mailto:danielfelixm.silva10@gmail.com">
+        <div><span class="label">E-mail</span><span class="value">danielfelixm.silva10@gmail.com</span></div>
+        <button class="copy-btn" type="button" data-copy="danielfelixm.silva10@gmail.com" onclick="event.preventDefault()">copiar</button>
+      </a>
+      <a class="contact-card" href="tel:+5571983236555">
+        <div><span class="label">Telefone</span><span class="value">(71) 98323-6555</span></div>
+        <button class="copy-btn" type="button" data-copy="(71) 98323-6555" onclick="event.preventDefault()">copiar</button>
+      </a>
+      <a class="contact-card" href="https://www.linkedin.com/in/danielfelixx/" target="_blank" rel="noopener">
+        <div><span class="label">LinkedIn</span><span class="value">/in/danielfelixx</span></div>
+        <span class="mono" style="color:var(--cyan); font-size:0.8rem;">abrir ↗</span>
+      </a>
+      <a class="contact-card" href="https://github.com/danielfelixmsilva10-coder" target="_blank" rel="noopener">
+        <div><span class="label">GitHub</span><span class="value">danielfelixmsilva10-coder</span></div>
+        <span class="mono" style="color:var(--cyan); font-size:0.8rem;">abrir ↗</span>
+      </a>
+      <div class="contact-card" style="cursor:default;">
+        <div><span class="label">Localização</span><span class="value">Camaçari, BA</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p>montado a partir do currículo · <a href="#top">voltar ao topo ↑</a></p>
+</footer>
+
+<div class="toast" data-toast>Copiado ✓</div>
+
+<script>
+(function(){
+  "use strict";
+
+  // mobile nav
+  var toggle = document.querySelector('[data-nav-toggle]');
+  var navlinks = document.querySelector('[data-navlinks]');
+  toggle.addEventListener('click', function(){
+    navlinks.classList.toggle('open');
+  });
+  document.querySelectorAll('[data-nav-link]').forEach(function(link){
+    link.addEventListener('click', function(){ navlinks.classList.remove('open'); });
+  });
+
+  // active nav link + trace nodes setup
+  var sections = Array.from(document.querySelectorAll('section[id], header[id]'));
+  var navLinkMap = {};
+  document.querySelectorAll('[data-nav-link]').forEach(function(l){
+    navLinkMap[l.getAttribute('href').slice(1)] = l;
+  });
+
+  var traceNodesWrap = document.querySelector('[data-trace-nodes]');
+  var nodeMap = {};
+  sections.filter(function(s){ return s.id !== 'top'; }).forEach(function(s){
+    var node = document.createElement('div');
+    node.className = 'trace-node';
+    traceNodesWrap.appendChild(node);
+    nodeMap[s.id] = node;
+  });
+
+  function positionNodes(){
+    var docH = document.documentElement.scrollHeight - window.innerHeight;
+    sections.forEach(function(s){
+      if(s.id === 'top' || !nodeMap[s.id]) return;
+      var pct = (s.offsetTop / docH) * 100;
+      nodeMap[s.id].style.top = Math.min(pct, 97) + '%';
+    });
+  }
+
+  var observer = new IntersectionObserver(function(entries){
+    entries.forEach(function(entry){
+      var id = entry.target.id;
+      if(entry.isIntersecting){
+        Object.values(navLinkMap).forEach(function(l){ l.classList.remove('active'); });
+        if(navLinkMap[id]) navLinkMap[id].classList.add('active');
+        Object.values(nodeMap).forEach(function(n){ n.classList.remove('active'); });
+        if(nodeMap[id]) nodeMap[id].classList.add('active');
+      }
+    });
+  }, { rootMargin: '-45% 0px -50% 0px' });
+  sections.forEach(function(s){ observer.observe(s); });
+
+  // reveal on scroll
+  var revealObserver = new IntersectionObserver(function(entries){
+    entries.forEach(function(entry){
+      if(entry.isIntersecting){ entry.target.classList.add('in'); }
+    });
+  }, { threshold: 0.15 });
+  document.querySelectorAll('.reveal').forEach(function(el){ revealObserver.observe(el); });
+
+  // trace fill on scroll
+  var fill = document.querySelector('[data-trace-fill]');
+  function updateTrace(){
+    var docH = document.documentElement.scrollHeight - window.innerHeight;
+    var pct = docH > 0 ? (window.scrollY / docH) * 100 : 0;
+    fill.style.height = Math.min(pct, 100) + '%';
+  }
+  window.addEventListener('scroll', updateTrace, { passive: true });
+  window.addEventListener('resize', function(){ positionNodes(); updateTrace(); });
+  positionNodes();
+  updateTrace();
+
+  // copy to clipboard
+  var toast = document.querySelector('[data-toast]');
+  document.querySelectorAll('[data-copy]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var text = btn.getAttribute('data-copy');
+      navigator.clipboard && navigator.clipboard.writeText(text).then(function(){
+        toast.classList.add('show');
+        setTimeout(function(){ toast.classList.remove('show'); }, 1600);
+      });
+    });
+  });
+})();
+</script>
+
+</body>
+</html>
